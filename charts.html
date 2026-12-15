@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FGM Data Explorer — Charts and tables</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="charts">
+<header>
+  <div class="titlebar">
+    <div class="brand">
+      <div class="wordmark"><img src="assets/unfpa_logo.png" alt="UNFPA" width="84" height="38"><small>FGM data and estimates</small></div>
+      <div class="titles"><h1>FGM Data Explorer<span class="pg">Charts and tables</span></h1></div>
+    </div>
+    <div class="hbtns">
+      <a class="iconbtn primary" id="mapLink" href="index.html" title="Open the same selection on the interactive map (needs an internet connection for the background map)">Map view</a>
+      <button class="iconbtn" id="printBtn" title="Print this page or save it as PDF">Print or save as PDF</button>
+      <button class="iconbtn" id="themeBtn" title="Switch colour theme">Theme: auto</button>
+    </div>
+  </div>
+  <nav class="secs" role="tablist" id="secs" aria-label="Sections">
+    <button data-sec="profile">Country profile<small>National levels and trends</small></button>
+    <button data-sec="compare">Compare countries<small>Latest national estimates</small></button>
+    <button data-sec="sub">Subnational<small>Admin 1 and admin 2, direct and SAE</small></button>
+    <button data-sec="data">Data &amp; notes<small>Tables, downloads, methods</small></button>
+  </nav>
+  <div class="controls" id="controls">
+    <div class="ctl wide" id="ctlCountry"><label for="selCountry">Country</label><select id="selCountry"></select></div>
+    <div class="ctl wide" id="ctlMeasure"><label for="selMeasure">Indicator</label><select id="selMeasure"></select></div>
+    <div class="ctl" id="ctlLevel"><label for="selLevel">Level</label><select id="selLevel"></select></div>
+    <div class="ctl" id="ctlAnalysis"><label for="selAnalysis">Survey rounds</label><select id="selAnalysis"></select></div>
+  </div>
+</header>
+<main>
+<div id="loading">Loading the database…</div>
+<div class="selbar" id="selbar"></div>
+
+<!-- ============ PROFILE ============ -->
+<section class="view" id="v-profile">
+  <div class="card hero">
+    <h2 id="pfTitle"></h2>
+    <div class="chips" id="pfChips"></div>
+    <div class="tiles" id="pfTiles"></div>
+    <p class="muted" id="pfTilesNote"></p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Prevalence of FGM by survey round</h2><p class="desc">Share who have undergone FGM, as measured in each survey (direct estimate, 95% CI). Circles: DHS; squares: MICS or other surveys.</p>
+      <div class="legend" id="pfPrevLegend"></div><div class="chartbox" id="pfPrev"></div></div>
+    <div class="card"><h2>Support for continuing FGM by survey round</h2><p class="desc">Share who have heard of FGM and say it should continue (direct estimate, 95% CI). Circles: DHS; squares: MICS or other surveys.</p>
+      <div class="legend" id="pfAttLegend"></div><div class="chartbox" id="pfAtt"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2 id="pfCohTitle">Risk of FGM by birth cohort</h2>
+      <p class="desc">Each point is a five-year birth cohort: the chance of undergoing FGM within the age band, among girls who had not undergone it before. Shaded: 95% CI. Hollow points: the cohort has not yet lived through the whole age band.</p>
+      <div class="viewctl"><div class="ctl"><label for="selBand">Age band</label><select id="selBand"></select></div></div>
+      <div class="legend" id="pfCohLegend"></div><div class="chartbox" id="pfCoh"></div></div>
+    <div class="card"><h2>Cumulative risk of FGM by age</h2>
+      <p class="desc">Share of girls who have undergone FGM by each age, for three birth cohorts (oldest, middle and most recent with data). Shaded: 95% CI.</p>
+      <div class="viewctl"><div class="ctl"><label for="selCumPop">Reports</label><select id="selCumPop"></select></div></div>
+      <div class="legend" id="pfCumLegend"></div><div class="chartbox" id="pfCum"></div></div>
+  </div>
+</section>
+
+<!-- ============ COMPARE ============ -->
+<section class="view" id="v-compare">
+  <div class="card">
+    <h2 id="cmTitle"></h2><p class="desc" id="cmDesc"></p>
+    <div class="legend" id="cmLegend"></div>
+    <div class="chartbox" id="cmChart"></div>
+    <div class="note" id="cmNote" style="display:none"></div>
+  </div>
+  <div class="card">
+    <h2>All indicators, latest survey round in each country</h2>
+    <p class="desc">Direct national estimates (%). Colour shows the level; an empty cell means the indicator was not measured. Click a country to open its profile.</p>
+    <div class="chartbox" id="cmHeat"></div>
+    <div id="cmHeatLegend"></div>
+  </div>
+</section>
+
+<!-- ============ SUBNATIONAL ============ -->
+<section class="view" id="v-sub">
+  <div class="card hero">
+    <h2 id="sbTitle"></h2><p class="desc" id="sbDesc"></p>
+    <div class="tiles" id="sbTiles"></div>
+  </div>
+  <div class="card">
+    <h2 id="sbChartTitle"></h2>
+    <p class="desc">Blue dot and bar: direct survey estimate and its 95% confidence interval (CI), from the people interviewed in the area only. Orange diamond and bar: small-area estimate (SAE) and its 95% credible interval (CrI), from a model that also uses the area's population make-up and its neighbours. Faded rows have no direct estimate (no one interviewed). The dashed line is the national figure.</p>
+    <div class="viewctl">
+      <div class="ctl"><label for="selSort">Sort by</label><select id="selSort"></select></div>
+      <div class="ctl" id="ctlParent"><label for="selParent">Within</label><select id="selParent"></select></div>
+      <div class="ctl"><label for="selShow">Show</label><select id="selShow"></select></div>
+    </div>
+    <div class="legend" id="sbLegend"></div>
+    <div class="chartbox" id="sbChart"></div>
+  </div>
+  <div class="card" id="sbCohCard">
+    <h2 id="sbCohTitle"></h2>
+    <p class="desc" id="sbCohDesc"></p>
+    <div class="viewctl">
+      <div class="ctl"><label for="selCohPop">Reports</label><select id="selCohPop"></select></div>
+      <div class="ctl"><label for="selCohBand">Age band</label><select id="selCohBand"></select></div>
+      <div class="ctl"><label for="selCohEst">Estimate</label><select id="selCohEst"></select></div>
+    </div>
+    <div class="chartbox" id="sbCoh"></div>
+    <div id="sbCohLegend"></div>
+  </div>
+</section>
+
+<!-- ============ DATA & NOTES ============ -->
+<section class="view" id="v-data">
+  <nav class="tabs" role="tablist" id="dataTabs" style="margin-bottom:12px">
+    <button data-tab="table" aria-selected="true">Data table</button>
+    <button data-tab="notes">Notes, methods &amp; sources</button>
+    <button data-tab="landscape">Data available by country</button>
+  </nav>
+  <div id="t-table">
+    <div class="card">
+      <h2 id="dtTitle"></h2><p class="desc">Every estimate for the selection above. Click a column heading to sort. Download the selection, or the whole database below.</p>
+      <div class="viewctl"><button class="iconbtn primary" id="dlSel">Download this table (CSV)</button>
+        <a class="iconbtn" href="../FGM_database/combined/direct_estimates.csv" download>All direct estimates</a>
+        <a class="iconbtn" href="../FGM_database/combined/sae_estimates.csv" download>All small-area estimates</a>
+        <a class="iconbtn" href="../FGM_database/combined/national_trends.csv" download>National trends</a>
+        <a class="iconbtn" href="../FGM_database/README.md">Database README</a></div>
+      <div class="tablewrap" id="dtTable"></div>
+    </div>
+  </div>
+  <div id="t-notes" style="display:none"><div class="card notes" id="notes"></div></div>
+  <div id="t-landscape" style="display:none"><div class="card"><h2>Data available by country</h2>
+    <p class="desc">Survey rounds with FGM data used in this database, the subnational levels estimated, and the age band used for risk.</p><div class="tablewrap" id="landTable"></div></div></div>
+</section>
+</main>
+<footer class="credit">FGM Data Explorer · estimates from DHS, MICS and other national surveys analysed with UNFPA's incidence-risk and small-area methods · database built <span id="built"></span></footer>
+<div class="tip" id="tip"></div>
+<script src="data/fgm_data.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/charts.js"></script>
+</body>
+</html>

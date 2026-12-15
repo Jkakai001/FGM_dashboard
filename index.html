@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FGM Data Explorer — Map</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="mapdoc">
+<header>
+  <div class="brand">
+    <div class="wordmark"><img src="assets/unfpa_logo.png" alt="UNFPA" width="84" height="38"><small>FGM data and estimates</small></div>
+    <div class="titles"><h1>FGM Data Explorer</h1><div class="pg">Map</div></div>
+  </div>
+  <div class="searchwrap">
+    <svg class="sicon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <input id="search" type="search" autocomplete="off" placeholder="Search a country, region, state or district" aria-label="Search a country or area" role="combobox" aria-expanded="false" aria-controls="searchList">
+    <ul id="searchList" role="listbox" hidden></ul>
+  </div>
+  <div class="hbtns">
+    <a class="iconbtn primary" id="dashLink" href="charts.html" title="Open the same selection as charts and tables (works offline)">Charts &amp; tables</a>
+    <button class="iconbtn" id="themeBtn" title="Switch colour theme">Theme: auto</button>
+  </div>
+</header>
+<div id="app">
+  <div id="map"></div>
+  <div id="loading">Loading the map…</div>
+  <aside class="panel" id="ctl">
+    <button id="ctlHead" aria-expanded="true"><span>Map settings</span><span>▾</span></button>
+    <div class="scroll">
+      <div class="segs" role="tablist" id="topics"></div>
+      <div class="ctl"><label for="selCountry">Country</label><select id="selCountry"></select></div>
+      <div class="ctl"><label for="selMeasure">Population</label><select id="selMeasure"></select></div>
+      <div class="row2">
+        <div class="ctl"><label for="selLevel">Level</label><select id="selLevel"></select></div>
+        <div class="ctl"><label for="selAnalysis">Survey rounds</label><select id="selAnalysis"></select></div>
+      </div>
+      <div class="ctl"><label for="selEst">Map shows</label><select id="selEst"></select></div>
+      <p class="maptitle" id="mapTitle"></p>
+      <div class="muted" id="mapSub"></div>
+      <div id="legend"></div>
+      <div class="legend" id="legend2"></div>
+      <div class="note" id="note" style="display:none"></div>
+      <hr>
+      <div class="h3">Layers</div>
+      <div class="lyr"><input type="checkbox" id="lyrHatch" checked><label for="lyrHatch" class="grow">Hatch unstable estimates (95% interval over 20 points)</label></div>
+      <div class="lyr"><input type="checkbox" id="lyrBnd" checked><label for="lyrBnd" class="grow">Boundaries</label></div>
+      <div class="lyr"><label for="opFill" class="grow">Fill opacity</label><input type="range" id="opFill" min="0.3" max="1" step="0.05" value="0.88"></div>
+      <div class="h3" style="margin-top:10px">Background</div>
+      <div class="lyr"><input type="radio" name="bm" id="bmGrey" value="grey" checked><label for="bmGrey" class="grow">Grey (Esri)</label></div>
+      <div class="lyr"><input type="radio" name="bm" id="bmOsm" value="osm"><label for="bmOsm" class="grow">OpenStreetMap (places and roads)</label></div>
+      <div class="lyr"><input type="radio" name="bm" id="bmNone" value="none"><label for="bmNone" class="grow">None</label></div>
+    </div>
+    <div class="pinned">
+      <details><summary>How to read this map</summary>
+        <p><b>Direct estimate</b>: computed only from the women and girls interviewed in the area, with a 95% confidence interval (CI).</p>
+        <p><b>Small-area estimate (SAE)</b>: a model that adjusts the direct estimate using the area's population make-up (ethnic group, religion, urban or rural, education, wealth) and its neighbours, with a 95% credible interval (CrI). Use it where few people were interviewed.</p>
+        <p>Grey areas have no estimate. Hatched areas are unstable: treat them with caution.</p>
+      </details>
+      <details><summary>Boundaries disclaimer</summary><p>The boundaries and names shown and the designations used on this map do not imply official endorsement or acceptance by the United Nations.</p></details>
+      <p><a href="charts.html#sec=data&amp;tab=notes">Data sources, methods and notes ›</a></p>
+    </div>
+  </aside>
+  <aside class="panel" id="side"></aside>
+</div>
+<div class="tip" id="tip"></div>
+<script src="data/fgm_data.js"></script>
+<script src="data/geo_admin1.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function(){
+const X = window.FGMX, D = X.D, $ = (id) => document.getElementById(id);
+const tip = X.tipper($("tip"));
+const ISOS = D.countries.map(c => c.iso3).sort((a, b) => X.cty[a].country.localeCompare(X.cty[b].country));
+const h = X.readHash();
+const S = {
+  topic: X.TOPICS[h.t] ? h.t : "prevalence",
+  measure: X.MEASURES[h.m] ? h.m : null,
+  country: X.cty[h.c] ? h.c : "ALL",
+  level: h.l === "2" ? 2 : 1,
+  est: ["direct", "sae", "diff"].includes(h.e) ? h.e : "direct",
+  analysis: h.a === "pooled" ? "pooled" : "latest",
+  sel: h.sel || null,
+};
+if (!S.measure || X.MEASURES[S.measure].topic !== S.topic) S.measure = X.TOPICS[S.topic].measures[0];
+
+// ---------- controls
+function renderControls(){
+  $("topics").innerHTML = Object.entries(X.TOPICS).map(([k, t]) => `<button data-t="${k}" aria-selected="${k === S.topic}">${t.name}<small>${t.sub}</small></button>`).join("");
+  $("topics").querySelectorAll("button").forEach(b => b.onclick = () => { S.topic = b.dataset.t; S.measure = X.TOPICS[S.topic].measures[0]; fixState(); update(true); });
+  X.options($("selCountry"), [{v: "ALL", t: "All countries (admin 1)"}].concat(ISOS.map(i => ({v: i, t: X.cty[i].country}))), S.country);
+  X.options($("selMeasure"), X.TOPICS[S.topic].measures.map(m => ({v: m, t: X.MEASURES[m].pop + (m.endsWith("girls") ? " (mothers' reports)" : ""),
+    dis: S.country !== "ALL" && !X.countryHas(S.country, m)})), S.measure);
+  const lv = [{v: "1", t: S.country === "ALL" ? "Admin 1" : X.levelPlural(S.country, 1) + " (admin 1)"}];
+  if (S.country !== "ALL" && X.cty[S.country].has_admin2) lv.push({v: "2", t: X.levelPlural(S.country, 2) + " (admin 2)"});
+  X.options($("selLevel"), lv, String(S.level));
+  X.options($("selAnalysis"), [{v: "latest", t: "Latest round"}, {v: "pooled", t: "All rounds pooled"}], S.analysis);
+  X.options($("selEst"), [{v: "direct", t: "Direct survey estimate (95% CI)"}, {v: "sae", t: "Small-area estimate, SAE (95% CrI)"}, {v: "diff", t: "Difference: SAE minus direct"}], S.est);
+}
+function fixState(){
+  if (S.country === "ALL") S.level = 1;
+  else {
+    if (S.level === 2 && !X.cty[S.country].has_admin2) S.level = 1;
+    if (!X.countryHas(S.country, S.measure)) { const alt = X.TOPICS[S.topic].measures.find(m => X.countryHas(S.country, m)); if (alt) S.measure = alt; }
+  }
+}
+$("selCountry").onchange = e => { S.country = e.target.value; S.sel = null; fixState(); update(true); };
+$("selMeasure").onchange = e => { S.measure = e.target.value; update(false); };
+$("selLevel").onchange = e => { S.level = +e.target.value; S.sel = null; update(true); };
+$("selAnalysis").onchange = e => { S.analysis = e.target.value; update(false); };
+$("selEst").onchange = e => { S.est = e.target.value; update(false); };
+$("ctlHead").onclick = () => { const c = $("ctl").classList.toggle("collapsed"); $("ctlHead").setAttribute("aria-expanded", String(!c)); };
+
+// ---------- data for the current selection
+function currentRows(){
+  const isos = S.country === "ALL" ? ISOS : [S.country];
+  const out = {};
+  isos.forEach(iso => X.select({iso, lvl: S.level, measure: S.measure, analysis: S.analysis}).forEach(r => out[iso + "|" + r.id] = r));
+  return out;
+}
+function valueOf(r){
+  if (!r) return {v: null};
+  if (S.est === "direct") return {v: r.d, lo: r.dl, hi: r.du};
+  if (S.est === "sae") return {v: r.s, lo: r.sl, hi: r.su};
+  return {v: r.s != null && r.d != null ? r.s - r.d : null};
+}
+const geoCache = {};
+function loadAdmin2(iso){
+  return new Promise((res, rej) => {
+    const k = iso + "_admin2";
+    if (window.FGM_GEO[k]) return res(window.FGM_GEO[k]);
+    const s = document.createElement("script"); s.src = `data/geo_${iso}_admin2.js`;
+    s.onload = () => res(window.FGM_GEO[k]); s.onerror = rej; document.head.appendChild(s);
+  });
+}
+async function features(){
+  const isos = S.country === "ALL" ? ISOS : [S.country];
+  let feats = [];
+  for (const iso of isos) {
+    const g = S.level === 2 ? await loadAdmin2(iso) : window.FGM_GEO.admin1[iso];
+    g.features.forEach(f => feats.push({type: "Feature", geometry: f.geometry, properties: Object.assign({iso}, f.properties)}));
+  }
+  return feats;
+}
+let lastFeats = [], rowIdx = {};
+async function buildGeo(){
+  lastFeats = await features();
+  rowIdx = currentRows();
+  const nod = X.css("--nodata");
+  lastFeats.forEach((f, i) => {
+    const p = f.properties, r = rowIdx[p.iso + "|" + p.id], v = valueOf(r);
+    p.fid = i;
+    p.color = p.modelled === false ? X.css("--grid") : (S.est === "diff" ? X.divColor(v.v) : X.seqColor(v.v)) || nod;
+    const st = v.lo != null ? X.stability(v.lo, v.hi).key : "none";
+    p.unst = S.est !== "diff" && st === "unstable" ? 1 : 0;
+    p.has = v.v == null ? 0 : 1;
+  });
+  return {type: "FeatureCollection", features: lastFeats};
+}
+
+// ---------- map
+const BM = {
+  grey: () => [`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${isDark() ? "Dark" : "Light"}_Gray_Base/MapServer/tile/{z}/{y}/{x}`],
+  osm: () => ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+};
+const ATTR = {grey: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors", osm: "© OpenStreetMap contributors"};
+function isDark(){ const t = document.documentElement.getAttribute("data-theme"); return t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches); }
+let basemap = "grey";
+const map = new maplibregl.Map({
+  container: "map", attributionControl: {compact: true},
+  style: {version: 8, sources: {}, layers: [{id: "bg", type: "background", paint: {"background-color": X.css("--bg")}}]},
+  center: [20, 10], zoom: 2.6, minZoom: 1.5, maxZoom: 11,
+});
+map.addControl(new maplibregl.NavigationControl({showCompass: false}), "bottom-right");
+map.addControl(new maplibregl.ScaleControl({unit: "metric"}), "bottom-left");
+function setBasemap(){
+  ["bm"].forEach(id => { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); });
+  map.setPaintProperty("bg", "background-color", X.css("--bg"));
+  if (basemap === "none") return;
+  map.addSource("bm", {type: "raster", tiles: BM[basemap](), tileSize: 256, attribution: ATTR[basemap], maxzoom: 16});
+  map.addLayer({id: "bm", type: "raster", source: "bm", paint: {"raster-opacity": basemap === "osm" ? 0.85 : 1}}, map.getLayer("fill") ? "fill" : undefined);
+}
+document.querySelectorAll("input[name=bm]").forEach(r => r.onchange = () => { basemap = r.value; setBasemap(); });
+function hatchImage(){
+  const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d");
+  g.strokeStyle = isDark() ? "rgba(255,255,255,.75)" : "rgba(20,24,28,.6)"; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(0, 8); g.lineTo(8, 0); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(6, 10); g.lineTo(10, 6); g.stroke();
+  return g.getImageData(0, 0, 8, 8);
+}
+let ready = false;
+map.on("load", async () => {
+  setBasemap();
+  map.addImage("hatch", hatchImage());
+  map.addSource("areas", {type: "geojson", data: {type: "FeatureCollection", features: []}, promoteId: "fid"});
+  map.addLayer({id: "fill", type: "fill", source: "areas", paint: {"fill-color": ["get", "color"], "fill-opacity": +$("opFill").value}});
+  map.addLayer({id: "hatch", type: "fill", source: "areas", filter: ["==", ["get", "unst"], 1], paint: {"fill-pattern": "hatch", "fill-opacity": 0.9}});
+  map.addLayer({id: "line", type: "line", source: "areas", paint: {"line-color": isDark() ? "#191c21" : "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.4, 8, 1.2]}});
+  map.addLayer({id: "hover", type: "line", source: "areas", paint: {"line-color": X.css("--ink"), "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 1.6, 0]}});
+  map.addLayer({id: "sel", type: "line", source: "areas", filter: ["==", ["get", "id"], "__none__"], paint: {"line-color": X.css("--ink"), "line-width": 2.6}});
+  ready = true; $("loading").style.display = "none";
+  await update(true);
+});
+$("opFill").oninput = e => map.setPaintProperty("fill", "fill-opacity", +e.target.value);
+$("lyrHatch").onchange = e => map.setLayoutProperty("hatch", "visibility", e.target.checked ? "visible" : "none");
+$("lyrBnd").onchange = e => map.setLayoutProperty("line", "visibility", e.target.checked ? "visible" : "none");
+
+function bbox(feats){
+  let b = [180, 90, -180, -90];
+  const walk = c => { if (!c) return; if (typeof c[0] === "number") { b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); } else c.forEach(walk); };
+  feats.forEach(f => walk(f.geometry.coordinates));
+  return [[b[0], b[1]], [b[2], b[3]]];
+}
+async function update(refit){
+  fixState(); renderControls();
+  X.writeHash({t: S.topic, m: S.measure, c: S.country, l: S.level, e: S.est, a: S.analysis, sel: S.sel});
+  $("dashLink").href = "charts.html" + location.hash;
+  renderLegend();
+  if (!ready) return;
+  const gj = await buildGeo();
+  map.getSource("areas").setData(gj);
+  if (refit && gj.features.length) map.fitBounds(bbox(gj.features), {padding: {top: 40, bottom: 40, left: 350, right: S.sel ? 370 : 40}, duration: 600});
+  map.setFilter("sel", ["==", ["get", "id"], S.sel || "__none__"]);
+  if (S.sel) showSide(S.sel); else $("side").classList.remove("on");
+}
+function renderLegend(){
+  const iso = S.country === "ALL" ? null : S.country;
+  const estName = {direct: "Direct survey estimate", sae: "Small-area estimate (SAE)", diff: "SAE minus direct estimate"}[S.est];
+  $("mapTitle").textContent = (iso ? X.measureTitle(S.measure, iso) : X.measureTitle(S.measure).replace(/at ages in the peak age band/, "in each country's peak age band"));
+  $("mapSub").innerHTML = `${estName} · ${S.analysis === "pooled" ? "all survey rounds pooled" : "latest survey round"}${iso ? " · " + X.esc(X.levelPlural(iso, S.level)) : " · admin 1 areas"}`;
+  $("legend").innerHTML = S.est === "diff" ? X.divLegendHTML() : X.seqLegendHTML();
+  $("legend2").innerHTML = `<span><span class="sw" style="background:var(--nodata)"></span>No estimate</span>` +
+    (S.est !== "diff" ? `<span><span class="sw" style="background:repeating-linear-gradient(45deg,var(--ink2) 0 1px,transparent 1px 4px)"></span>Unstable</span>` : "");
+  const notes = [];
+  if (X.MEASURES[S.measure].topic === "risk") notes.push(iso ? `Risk is shown for ages ${X.bandText(X.cty[iso].risk_age_band)}, the ages at which most FGM happens in ${X.cty[iso].country}.` :
+    "Each country's risk is for its own peak age band (0–4, 5–9 or 10–14), so colours compare the level of risk, not the same ages.");
+  if (S.est !== "direct" && S.analysis === "latest" && S.country === "ALL") notes.push("SAE and direct estimates use the same survey rounds.");
+  if (iso && S.level === 2) notes.push("District estimates use DHS rounds only: MICS does not release GPS locations, so its clusters cannot be placed in districts.");
+  if (iso === "EGY" && S.level === 2) notes.push("Very light grey: desert and port units, not modelled.");
+  $("note").style.display = notes.length ? "block" : "none"; $("note").innerHTML = notes.join("<br>");
+}
+
+// ---------- hover + click
+let hovered = null;
+map.on("mousemove", "fill", e => {
+  const f = e.features[0]; if (!f) return;
+  if (hovered != null) map.setFeatureState({source: "areas", id: hovered}, {hover: false});
+  hovered = f.id; map.setFeatureState({source: "areas", id: hovered}, {hover: true});
+  map.getCanvas().style.cursor = "pointer";
+  const p = f.properties, r = rowIdx[p.iso + "|" + p.id];
+  const parentTxt = S.level === 2 && p.parent ? ` · ${X.esc(nameOf(p.iso, 1, p.parent))}` : "";
+  let html = `<b>${X.esc(p.name)}</b><div class="m">${X.esc(X.cty[p.iso].country)}${parentTxt}</div>`;
+  if (p.modelled === false) html += `<div class="m">Not modelled (desert or port unit)</div>`;
+  else if (!r) html += `<div class="m">No estimate</div>`;
+  else {
+    html += `<div class="r"><span>Direct (95% CI)</span><span>${r.d == null ? "no sample" : X.pp(r.d) + "% (" + X.ci(r.dl, r.du) + ")"}</span></div>`;
+    if (S.level > 0 && r.s != null) html += `<div class="r"><span>SAE (95% CrI)</span><span>${X.pp(r.s)}% (${X.ci(r.sl, r.su)})</span></div>`;
+    if (r.cl != null) html += `<div class="r"><span>Sample</span><span>${r.n != null ? r.n.toLocaleString() + " people, " : ""}${r.cl} clusters</span></div>`;
+    if (S.est !== "diff") { const v = valueOf(r); if (v.lo != null) html += `<div style="margin-top:4px">${X.stabHTML(v.lo, v.hi)}</div>`; }
+    html += `<div class="m" style="margin-top:4px">Click for details</div>`;
+  }
+  tip.show(html, e.originalEvent);
+});
+map.on("mouseleave", "fill", () => { if (hovered != null) map.setFeatureState({source: "areas", id: hovered}, {hover: false}); hovered = null; map.getCanvas().style.cursor = ""; tip.hide(); });
+map.on("click", "fill", e => { const p = e.features[0].properties; if (S.country === "ALL") { S.country = p.iso; S.sel = p.id; update(true); return; } S.sel = p.id; update(false); });
+
+function nameOf(iso, lvl, id){ const r = X.select({iso, lvl, id})[0]; return r ? r.name : id; }
+
+// ---------- side panel
+function showSide(id){
+  const iso = S.country; if (iso === "ALL") return;
+  const all = X.select({iso, lvl: S.level, id});
+  if (!all.length) { $("side").classList.remove("on"); return; }
+  const r0 = all.find(r => r.measure === S.measure && r.analysis === S.analysis) || all[0];
+  const v = valueOf(r0);
+  const parent = S.level === 2 && r0.parent ? nameOf(iso, 1, r0.parent) + ", " : "";
+  const nat = X.select({iso, lvl: 0, measure: S.measure, analysis: S.analysis})[0];
+  let h = `<div class="sidehead"><div><h2>${X.esc(r0.name)}</h2><div class="sub">${X.esc(X.levelLabel(iso, S.level))} · ${X.esc(parent)}${X.esc(X.cty[iso].country)}</div></div><button class="iconbtn" id="sideClose" aria-label="Close">✕</button></div><div class="scroll">`;
+  h += `<p class="maptitle">${X.esc(X.measureTitle(S.measure, iso))}</p><div class="muted">${X.esc(X.analysisText(S.analysis, iso))}</div>`;
+  const cur = all.find(r => r.measure === S.measure && r.analysis === S.analysis);
+  if (!cur) h += `<p class="muted">No estimate for this selection.</p>`;
+  else {
+    h += `<div class="bigv">${S.est === "diff" ? (v.v == null ? "–" : (v.v > 0 ? "+" : "") + X.pp(v.v) + " pts") : X.pct(v.v)}<small>${S.est === "direct" ? "direct" : S.est === "sae" ? "small-area estimate" : "SAE minus direct"}</small></div>`;
+    h += `<div class="kv"><span>Direct estimate</span><span>${cur.d == null ? "no sample here" : X.pct(cur.d)}</span>
+      <span>95% CI (survey only)</span><span>${cur.d == null ? "–" : X.ci(cur.dl, cur.du)}</span>
+      <span>Small-area estimate</span><span>${X.pct(cur.s)}</span>
+      <span>95% CrI (model)</span><span>${X.ci(cur.sl, cur.su) || "–"}</span>
+      <span>Model without covariates</span><span>${X.pct(cur.ssp)}</span>
+      <span>National (${S.analysis})</span><span>${nat ? X.pct(nat.d) : "–"}</span>
+      <span>People interviewed</span><span>${cur.n != null ? cur.n.toLocaleString() : "–"}</span>
+      <span>Sample clusters</span><span>${cur.cl != null ? cur.cl : "0"}</span></div>`;
+    if (cur.d != null) h += `<div>${X.stabHTML(cur.dl, cur.du)}</div>`;
+    if (cur.d == null) h += `<div class="note">No one was interviewed here${S.level === 2 ? " in a DHS round with GPS" : ""}; the SAE comes from the area's population make-up and its neighbours.</div>`;
+    h += `<div class="muted" style="margin-top:6px">Surveys: ${X.esc(cur.rounds)}</div>`;
+  }
+  h += `<hr><div class="h3">All indicators for ${X.esc(r0.name)} (${S.analysis === "pooled" ? "all rounds" : "latest round"})</div><div id="sideChart"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--s1)"></span>Direct (95% CI)</span><span><span class="sw" style="background:var(--s2)"></span>SAE (95% CrI)</span></div>
+    <p><a class="iconbtn" href="charts.html#sec=sub&c=${iso}&m=${S.measure}&l=${S.level}&a=${S.analysis}">Compare all ${X.esc(X.lowerPlural(iso, S.level))} in charts ›</a></p></div>`;
+  $("side").innerHTML = h; $("side").classList.add("on");
+  $("sideClose").onclick = () => { S.sel = null; update(false); };
+  drawSideChart(all.filter(r => r.analysis === S.analysis));
+}
+function drawSideChart(rs){
+  rs = rs.slice().sort((a, b) => X.MEASURES[a.measure].order - X.MEASURES[b.measure].order);
+  const W = 310, rowH = 34, L = 118, R = 12, T = 18, H = T + rs.length * rowH + 6;
+  const x = v => L + v * (W - L - R);
+  let s = `<svg class="chart" width="${W}" height="${H}" role="img" aria-label="All indicators for this area">`;
+  [0, .25, .5, .75, 1].forEach(t => s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${T - 4}" y2="${H - 4}"/><text class="ax" x="${x(t)}" y="${T - 7}" text-anchor="middle">${t * 100}%</text>`);
+  rs.forEach((r, i) => {
+    const y = T + i * rowH + rowH / 2, M = X.MEASURES[r.measure];
+    s += `<text x="0" y="${y - 3}" style="font-size:11.5px">${X.TOPICS[M.topic].name}</text><text class="ax" x="0" y="${y + 10}">${M.short}</text>`;
+    if (r.d != null) s += `<line x1="${x(r.dl)}" x2="${x(r.du)}" y1="${y - 5}" y2="${y - 5}" stroke="var(--s1)" stroke-width="2" stroke-linecap="round"/><circle cx="${x(r.d)}" cy="${y - 5}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>`;
+    if (r.s != null) s += `<line x1="${x(r.sl)}" x2="${x(r.su)}" y1="${y + 5}" y2="${y + 5}" stroke="var(--s2)" stroke-width="2" stroke-linecap="round"/><rect x="${x(r.s) - 4}" y="${y + 1}" width="8" height="8" transform="rotate(45 ${x(r.s)} ${y + 5})" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>`;
+  });
+  $("sideChart").innerHTML = s + "</svg>";
+}
+
+// ---------- search
+const idx = [];
+ISOS.forEach(iso => idx.push({t: X.cty[iso].country, sub: "Country", iso, lvl: 0}));
+(function(){ const seen = new Set(); X.rows().forEach(r => { if (r.lvl === 0) return; const k = r.iso + r.lvl + r.id; if (seen.has(k)) return; seen.add(k);
+  idx.push({t: r.name, sub: `${X.levelLabel(r.iso, r.lvl)}, ${X.cty[r.iso].country}`, iso: r.iso, lvl: r.lvl, id: r.id}); }); })();
+let hits = [], act = -1;
+$("search").oninput = e => {
+  const q = e.target.value.trim().toLowerCase(); const L = $("searchList");
+  if (q.length < 2) { L.hidden = true; $("search").setAttribute("aria-expanded", "false"); return; }
+  hits = idx.filter(o => o.t.toLowerCase().includes(q)).sort((a, b) => (a.t.toLowerCase().startsWith(q) ? 0 : 1) - (b.t.toLowerCase().startsWith(q) ? 0 : 1) || a.lvl - b.lvl).slice(0, 12);
+  act = -1;
+  L.innerHTML = hits.map((o, i) => `<li role="option" data-i="${i}">${X.esc(o.t)}<small>${X.esc(o.sub)}</small></li>`).join("") || `<li class="muted">No match</li>`;
+  L.hidden = false; $("search").setAttribute("aria-expanded", "true");
+  L.querySelectorAll("li[data-i]").forEach(li => li.onmousedown = () => pick(hits[+li.dataset.i]));
+};
+$("search").onkeydown = e => {
+  const L = $("searchList"); if (L.hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { act = Math.max(0, Math.min(hits.length - 1, act + (e.key === "ArrowDown" ? 1 : -1))); L.querySelectorAll("li").forEach((li, i) => li.setAttribute("aria-selected", i === act)); e.preventDefault(); }
+  if (e.key === "Enter" && hits[act >= 0 ? act : 0]) pick(hits[act >= 0 ? act : 0]);
+  if (e.key === "Escape") L.hidden = true;
+};
+$("search").onblur = () => setTimeout(() => $("searchList").hidden = true, 150);
+function pick(o){
+  $("searchList").hidden = true; $("search").value = o.t;
+  S.country = o.iso; S.level = o.lvl === 2 ? 2 : 1; S.sel = o.lvl ? o.id : null; fixState();
+  update(true).then(() => { if (o.lvl) { const f = lastFeats.find(f => f.properties.id === o.id); if (f) map.fitBounds(bbox([f]), {padding: {top: 60, bottom: 60, left: 360, right: 380}, maxZoom: 8, duration: 700}); } });
+}
+
+X.initTheme($("themeBtn"), () => { if (!ready) return; setBasemap(); map.removeImage("hatch"); map.addImage("hatch", hatchImage());
+  map.setPaintProperty("line", "line-color", isDark() ? "#191c21" : "#ffffff"); map.setPaintProperty("hover", "line-color", X.css("--ink")); map.setPaintProperty("sel", "line-color", X.css("--ink")); update(false); });
+fixState(); renderControls(); renderLegend();
+})();
+</script>
+</body>
+</html>
