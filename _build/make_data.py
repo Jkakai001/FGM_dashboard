@@ -61,10 +61,18 @@ def clean(x):
     return x
 
 
-est, trends, cohort, cum, adm1c = (clean(v) for v in (est, trends, cohort, cum, adm1c))
+p_abr = os.path.join(DB, "combined", "admin1_by_round.csv")
+abr = []
+if os.path.exists(p_abr):   # admin-1 direct estimates by survey round, for the trend animation
+    ab = pd.read_csv(p_abr)
+    ab = ab[ab.matches_admin1_map.astype(str).str.upper() == "TRUE"]
+    abr = [[r.iso3, LV[r.level], r.area_id, r.measure, r.survey_id, r.survey_type, None if pd.isna(r.round_year) else int(r.round_year),
+            r4(r.estimate), r4(r.lower_95ci), r4(r.upper_95ci), None if pd.isna(r.n) else int(r.n), None if pd.isna(r.clusters) else int(r.clusters)]
+           for r in ab.itertuples()]
+est, trends, cohort, cum, adm1c, abr = (clean(v) for v in (est, trends, cohort, cum, adm1c, abr))
 cty = json.loads(countries.to_json(orient="records"))
 data = dict(built=pd.Timestamp.now().strftime("%Y-%m-%d"), countries=cty, fields=fields, rounds=rounds, est=est,
-            trends=trends, cohort=cohort, cum=cum, adm1c=adm1c)
+            trends=trends, cohort=cohort, cum=cum, adm1c=adm1c, abr=abr)
 with open(os.path.join(OUT, "fgm_data.js"), "w") as f:
     f.write("window.FGM=" + json.dumps(data, separators=(",", ":"), allow_nan=False) + ";\n")
 

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FGM Data Explorer — Trends</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/trends.css">
+</head>
+<body class="mapdoc trendsdoc">
+<header>
+  <div class="brand">
+    <div class="wordmark"><img src="assets/unfpa_logo.png" alt="UNFPA" width="84" height="38"><small>FGM data and estimates</small></div>
+    <div class="titles"><h1>FGM Data Explorer</h1><div class="pg">Trends over time</div></div>
+  </div>
+  <div></div>
+  <div class="hbtns">
+    <a class="iconbtn" id="mapLink" href="index.html">Map</a>
+    <a class="iconbtn" id="dashLink" href="charts.html">Charts &amp; tables</a>
+    <button class="iconbtn" id="themeBtn" title="Switch colour theme">Theme: auto</button>
+  </div>
+</header>
+<div id="app">
+  <div id="map"></div>
+  <div id="loading">Loading the map…</div>
+  <aside class="panel" id="ctl">
+    <button id="ctlHead" aria-expanded="true"><span>Trend settings</span><span>▾</span></button>
+    <div class="scroll">
+      <div class="segs" role="tablist" id="topics"></div>
+      <div class="ctl"><label for="selCountry">Country</label><select id="selCountry"></select></div>
+      <div class="ctl"><label for="selMeasure">Population</label><select id="selMeasure"></select></div>
+      <div class="ctl"><label for="selSrc">Surveys</label><select id="selSrc"></select></div>
+      <p class="maptitle" id="mapTitle"></p>
+      <div class="muted" id="mapSub"></div>
+      <div id="legend"></div>
+      <div class="legend" id="legend2"></div>
+      <div class="note" id="note" style="display:none"></div>
+      <hr>
+      <div class="lyr"><input type="checkbox" id="lyrHatch" checked><label for="lyrHatch" class="grow">Stripe uncertain estimates (95% CI over 20 points)</label></div>
+      <div class="lyr"><input type="checkbox" id="lyrLabels"><label for="lyrLabels" class="grow">Show values on the map</label></div>
+    </div>
+    <div class="pinned">
+      <details><summary>How to read the trends</summary>
+        <p>Each frame is one survey round. Areas are coloured by the <b>direct survey estimate</b> for that round only, from the people interviewed in the area (95% confidence interval). Grey: the area was not in that survey, or the indicator was not asked.</p>
+        <p><b>Prevalence among women 15–49</b> changes slowly: it includes cutting that happened up to 40 years earlier. Prevalence among girls and risk show recent change sooner.</p>
+        <p><b>Risk</b> is the chance of FGM in the country's peak age band (0–4, 5–9 or 10–14), among girls not cut before the band, from that survey's reports.</p>
+        <p>DHS and MICS ask about FGM slightly differently, so a change between a DHS and a MICS round can partly reflect the survey. Choose "DHS only" to compare like with like.</p>
+        <p>Trends show change, not its cause: a fall where programmes work may also have happened without them.</p>
+      </details>
+      <p><a href="charts.html#sec=data&amp;tab=notes">Data sources, methods and notes ›</a></p>
+    </div>
+  </aside>
+  <aside class="panel" id="side"></aside>
+  <div id="frameLabel" aria-live="polite"></div>
+  <section id="timeline" aria-label="Timeline">
+    <div class="tlbar">
+      <span class="tltitle">Timeline</span>
+      <button class="iconbtn" id="btnPrev" title="Previous survey round" aria-label="Previous survey round">◀</button>
+      <button class="iconbtn primary" id="btnPlay" title="Play the trend (space bar)">▶ Play</button>
+      <button class="iconbtn" id="btnNext" title="Next survey round" aria-label="Next survey round">▶</button>
+      <label class="tlopt">Speed <select id="selSpeed"><option value="2600">Slow</option><option value="1700" selected>Normal</option><option value="1000">Fast</option></select></label>
+      <label class="tlopt"><input type="checkbox" id="chkLoop" checked> Loop</label>
+      <span class="grow"></span>
+      <button class="iconbtn" id="btnRec" title="Play once and save it as a video for slides">● Save as video</button>
+    </div>
+    <div id="tlChart"></div>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+<script src="data/fgm_data.js"></script>
+<script src="data/geo_admin1.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/trends.js"></script>
+</body>
+</html>
