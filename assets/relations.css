@@ -1,0 +1,43 @@
+/* FGM Data Explorer — "Indicators together" page (builds on style.css; other pages unchanged) */
+body.relations{--q-both:#b3122e;--q-prev:#f0a030;--q-low:#a3abb5;--c-prev_women:#d1495b;--c-prev_girls:#f08a4b;--c-risk_women:#8e44ad;--c-risk_girls:#c39bd3;--c-support_women:#1f78c8;--c-support_men:#00a3a3}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) body.relations{--q-both:#ff4d63;--q-prev:#ffb84d;--q-low:#6b7480;--c-prev_women:#ff6b7f;--c-prev_girls:#ffa66b;--c-risk_women:#c38cf0;--c-risk_girls:#dcc0f0;--c-support_women:#5ba8f0;--c-support_men:#2fd0c8}}
+:root[data-theme=dark] body.relations{--q-both:#ff4d63;--q-prev:#ffb84d;--q-low:#6b7480;--c-prev_women:#ff6b7f;--c-prev_girls:#ffa66b;--c-risk_women:#c38cf0;--c-risk_girls:#dcc0f0;--c-support_women:#5ba8f0;--c-support_men:#2fd0c8}
+.playbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.playbar .grow{flex:1}
+#btnPlay{min-width:84px}
+.rounds{display:flex;flex-wrap:wrap;gap:4px}
+.rounds button{font:inherit;font-size:12px;background:var(--chip);border:1px solid var(--line);color:var(--ink2);border-radius:999px;padding:3px 9px;cursor:pointer}
+.rounds button[aria-selected=true]{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:650}
+.rounds button.mics{border-style:dashed}
+.tlopt{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.scgrid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.scside{font-size:12.5px;color:var(--ink2)}
+.scside .big{font-size:30px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.scside .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-top:12px}
+.scside p{margin:4px 0}
+svg.chart .wm{font-size:64px;font-weight:800;fill:var(--ink);opacity:.07}
+svg.chart .bub{cursor:pointer}
+svg.chart .bub circle{stroke:var(--surface);stroke-width:1.2}
+svg.chart .bub.sel circle{stroke:var(--ink);stroke-width:2.6}
+svg.chart .bub.dim{opacity:.25}
+svg.chart .nat circle{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-dasharray:3 2}
+svg.chart .trail{fill:none;stroke:var(--muted);stroke-width:1.2;opacity:.45}
+svg.chart .trail.sel{stroke:var(--ink);stroke-width:2;opacity:.9}
+svg.chart text.bl{font-size:10.5px;fill:var(--ink2);pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.lnpick{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px}
+.lnpick label{display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink2);font-size:12.5px}
+.lnpick .sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+@media (max-width:900px){.scgrid{grid-template-columns:1fr}}
+.scside .qrow{display:flex;align-items:center;gap:6px;margin:3px 0}
+.scside .qrow .sw{width:12px;height:12px;border-radius:50%;flex:none}
+.scside .qrow b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* heatmap: every area and every round at a glance */
+body.relations{--g-n2:#2c6fbb;--g-n1:#9cc3ea;--g-0:#e9ecef;--g-p1:#f6c27a;--g-p2:#d9820a}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) body.relations{--g-n2:#5ba8f0;--g-n1:#2f5a86;--g-0:#2b2f36;--g-p1:#8a5a1a;--g-p2:#f0a030}}
+:root[data-theme=dark] body.relations{--g-n2:#5ba8f0;--g-n1:#2f5a86;--g-0:#2b2f36;--g-p1:#8a5a1a;--g-p2:#f0a030}
+svg.chart .hrow{cursor:pointer}
+svg.chart .hrow:hover .hn{fill:var(--ink);font-weight:650}
+svg.chart text.hn{font-size:11px}
+svg.chart text.hv{font-size:9.5px;font-variant-numeric:tabular-nums;pointer-events:none}
+.legend .hat{display:inline-block;width:14px;height:12px;border-radius:2px;vertical-align:-2px;background:repeating-linear-gradient(45deg,var(--muted) 0 1.5px,transparent 1.5px 4px)}
+.legend .rampw{display:inline-block;width:200px;vertical-align:middle}

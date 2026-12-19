@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FGM Data Explorer — Indicators together</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/relations.css">
+</head>
+<body class="charts relations">
+<header>
+  <div class="titlebar">
+    <div class="brand">
+      <div class="wordmark"><img src="assets/unfpa_logo.png" alt="UNFPA" width="84" height="38"><small>FGM data and estimates</small></div>
+      <div class="titles"><h1>FGM Data Explorer<span class="pg">Indicators together</span></h1></div>
+    </div>
+    <div class="hbtns">
+      <a class="iconbtn" id="mapLink" href="index.html">Map</a>
+      <a class="iconbtn" id="trendLink" href="trends.html">Trends over time</a>
+      <a class="iconbtn" id="dashLink" href="charts.html">Charts &amp; tables</a>
+      <button class="iconbtn" id="themeBtn" title="Switch colour theme">Theme: auto</button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctl wide"><label for="selCountry">Country</label><select id="selCountry"></select></div>
+    <div class="ctl wide"><label for="selX">Attitudes (across)</label><select id="selX"></select></div>
+    <div class="ctl wide"><label for="selY">Prevalence or risk (up)</label><select id="selY"></select></div>
+    <div class="ctl"><label for="selSrc">Surveys</label><select id="selSrc"></select></div>
+  </div>
+</header>
+<main>
+<div class="selbar" id="selbar"></div>
+
+<div class="card">
+  <h2 id="scTitle"></h2>
+  <p class="desc" id="scDesc"></p>
+  <div class="playbar">
+    <button class="iconbtn" id="btnPrev" aria-label="Previous survey round" title="Previous survey round">◀</button>
+    <button class="iconbtn primary" id="btnPlay" title="Play through the survey rounds (space bar)">▶ Play</button>
+    <button class="iconbtn" id="btnNext" aria-label="Next survey round" title="Next survey round">▶</button>
+    <div class="rounds" id="rounds" role="tablist" aria-label="Survey rounds"></div>
+    <span class="grow"></span>
+    <label class="tlopt" title="The clicked area always shows its trail"><input type="checkbox" id="chkTrails"> Trails for all areas</label>
+    <label class="tlopt"><input type="checkbox" id="chkLabels"> Names</label>
+  </div>
+  <div class="scgrid">
+    <div class="chartbox" id="scatter"></div>
+    <aside class="scside" id="scSide"></aside>
+  </div>
+  <div class="legend" id="scLegend"></div>
+</div>
+
+<div class="card">
+  <h2 id="lnTitle"></h2>
+  <p class="desc">Direct survey estimates with 95% confidence intervals. Circles: DHS; squares: MICS. Lines join the rounds; a gap means the indicator was not asked. Click a bubble above, or choose an area here.</p>
+  <div class="viewctl">
+    <div class="ctl"><label for="selArea">Area</label><select id="selArea"></select></div>
+    <div class="lnpick" id="lnPick"></div>
+  </div>
+  <div class="legend" id="lnLegend"></div>
+  <div class="chartbox" id="lines"></div>
+</div>
+
+<div class="card">
+  <h2 id="brTitle"></h2>
+  <p class="desc">The same estimates as bars, grouped by survey round, so you can see in each round how prevalence, risk and support compare. Choose the indicators and the area in the chart above.</p>
+  <div class="legend" id="brLegend"></div>
+  <div class="chartbox" id="bars"></div>
+</div>
+
+<div class="card">
+  <h2 id="htTitle"></h2>
+  <p class="desc" id="htDesc"></p>
+  <div class="legend" id="htLegend"></div>
+  <div class="chartbox" id="heat"></div>
+</div>
+
+<div class="card">
+  <h2 id="crTitle"></h2>
+  <p class="desc" id="crDesc"></p>
+  <div class="chartbox" id="corr"></div>
+  <div class="note">These charts show how the indicators move together, not what causes what. Areas where support for FGM is high usually also have high FGM, but both can follow the same underlying factors (ethnic group, religion, education, programmes), and attitudes measured today may partly reflect cutting that already happened. Areas with few people interviewed jump between rounds: check the confidence intervals before reading a change.</div>
+</div>
+</main>
+<footer class="credit">FGM Data Explorer · direct estimates for each survey round from DHS and MICS, analysed by UNFPA · database built <span id="built"></span></footer>
+<div class="tip" id="tip"></div>
+<script src="data/fgm_data.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/relations.js"></script>
+</body>
+</html>
