@@ -69,10 +69,34 @@ if os.path.exists(p_abr):   # admin-1 direct estimates by survey round, for the 
     abr = [[r.iso3, LV[r.level], r.area_id, r.measure, r.survey_id, r.survey_type, None if pd.isna(r.round_year) else int(r.round_year),
             r4(r.estimate), r4(r.lower_95ci), r4(r.upper_95ci), None if pd.isna(r.n) else int(r.n), None if pd.isna(r.clusters) else int(r.clusters)]
            for r in ab.itertuples()]
-est, trends, cohort, cum, adm1c, abr = (clean(v) for v in (est, trends, cohort, cum, adm1c, abr))
+p_abp = os.path.join(DB, "combined", "ken_province_by_round.csv")
+abp = []
+if os.path.exists(p_abp):   # Kenya's former provinces, every DHS round (1998-2022): counties exist only from 2014
+    ap = pd.read_csv(p_abp)
+    abp = [[r.iso3, r.area_id, r.area_name, r.measure, r.survey_id, r.survey_type, None if pd.isna(r.round_year) else int(r.round_year),
+            r4(r.estimate), r4(r.lower_95ci), r4(r.upper_95ci), None if pd.isna(r.n) else int(r.n), None if pd.isna(r.clusters) else int(r.clusters)]
+           for r in ap.itertuples()]
+p_arr = os.path.join(DB, "combined", "arr_trends.csv")
+arrf = ["iso", "lvl", "id", "name", "m", "rounds", "surveys", "types", "first", "first_year", "first_pct", "first_lo", "first_hi",
+        "latest", "latest_year", "latest_pct", "latest_lo", "latest_hi", "years", "change_pp",
+        "arr_all", "arr_all_lo", "arr_all_hi", "cls_all", "cls_all_clear", "arr_fl", "arr_fl_lo", "arr_fl_hi", "cls_fl", "cls_fl_clear",
+        "unstable", "low", "pop"]
+arr = []
+if os.path.exists(p_arr):   # annual rate of reduction (ARR) and its class, national and admin 1 (FGM_database/_build/arr_trends.py)
+    at = pd.read_csv(p_arr)
+    num = lambda v, k=2: None if pd.isna(v) else round(float(v), k)
+    txt = lambda v: None if pd.isna(v) else str(v)
+    yes = lambda v: 1 if str(v).upper() == "TRUE" else 0
+    arr = [[r.iso3, 0 if r.level == "national" else 1, r.area_id, r.area_name, r.measure, None if pd.isna(r.rounds_used) else int(r.rounds_used),
+            txt(r.surveys_used), txt(r.survey_types), txt(r.first_survey), num(r.first_year, 0), num(r.first_pct), num(r.first_lower), num(r.first_upper),
+            txt(r.latest_survey), num(r.latest_year, 0), num(r.latest_pct), num(r.latest_lower), num(r.latest_upper), num(r.years, 1), num(r.change_pp),
+            num(r.arr_all_rounds), num(r.arr_all_rounds_lower), num(r.arr_all_rounds_upper), txt(r.class_all_rounds), txt(r.class_all_rounds_clear),
+            num(r.arr_first_latest), num(r.arr_first_latest_lower), num(r.arr_first_latest_upper), txt(r.class_first_latest), txt(r.class_first_latest_clear),
+            yes(r.any_unstable_round), yes(r.low_level_all_rounds), num(r.pop_share_latest_pct, 3)] for r in at.itertuples()]
+est, trends, cohort, cum, adm1c, abr, abp, arr = (clean(v) for v in (est, trends, cohort, cum, adm1c, abr, abp, arr))
 cty = json.loads(countries.to_json(orient="records"))
 data = dict(built=pd.Timestamp.now().strftime("%Y-%m-%d"), countries=cty, fields=fields, rounds=rounds, est=est,
-            trends=trends, cohort=cohort, cum=cum, adm1c=adm1c, abr=abr)
+            trends=trends, cohort=cohort, cum=cum, adm1c=adm1c, abr=abr, abp=abp, arrf=arrf, arr=arr)
 with open(os.path.join(OUT, "fgm_data.js"), "w") as f:
     f.write("window.FGM=" + json.dumps(data, separators=(",", ":"), allow_nan=False) + ";\n")
 

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FGM Data Explorer — Rate of reduction</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/arr.css">
+</head>
+<body class="charts arrdoc">
+<header>
+  <div class="titlebar">
+    <div class="brand">
+      <div class="wordmark"><img src="assets/unfpa_logo.png" alt="UNFPA" width="84" height="38"><small>FGM data and estimates</small></div>
+      <div class="titles"><h1>FGM Data Explorer<span class="pg">Rate of reduction</span></h1></div>
+    </div>
+    <div class="hbtns">
+      <a class="iconbtn" id="mapLink" href="index.html">Map</a>
+      <a class="iconbtn" href="trends.html">Trends over time</a>
+      <a class="iconbtn" href="relations.html">Indicators together</a>
+      <a class="iconbtn" href="charts.html">Charts &amp; tables</a>
+      <button class="iconbtn" id="themeBtn" title="Switch colour theme">Theme: auto</button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="ctl wide"><label for="selCountry">Country</label><select id="selCountry"></select></div>
+    <div class="ctl wide"><label for="selMeasure">Indicator</label><select id="selMeasure"></select></div>
+    <div class="ctl wide"><label for="selMethod">How the rate is measured</label><select id="selMethod"></select></div>
+    <div class="ctl"><label for="chkClear">Uncertain changes</label><label class="chk"><input type="checkbox" id="chkClear"> Show as "No clear change"</label></div>
+  </div>
+</header>
+<main>
+<div class="selbar" id="selbar"></div>
+
+<div class="card">
+  <h2 id="mapTitle"></h2>
+  <p class="desc" id="mapDesc"></p>
+  <div class="arrgrid">
+    <div class="mapwrap"><div id="arrMap"></div><div id="arrLoading">Loading the map…</div></div>
+    <aside class="scside" id="arrSide"></aside>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="card">
+  <h2 id="ctyTitle"></h2>
+  <p class="desc" id="ctyDesc"></p>
+  <div class="tablewrap" id="ctyTable"></div>
+</div>
+
+<div class="card">
+  <h2 id="tblTitle"></h2>
+  <p class="desc" id="tblDesc"></p>
+  <div class="viewctl"><button class="iconbtn" id="btnCsv">Download this table (CSV)</button></div>
+  <div class="tablewrap" id="areaTable"></div>
+</div>
+
+<div class="card">
+  <h2>How the rate of reduction is worked out</h2>
+  <div class="notes">
+    <p><b>Annual rate of reduction (ARR)</b> is the average percentage fall per year (UNICEF formula). An ARR of 4% means the level falls by about 4% of itself each year: from 40% to about 27% in 10 years. A negative ARR means the level went up.</p>
+    <p><b>First to latest round:</b> −100 × ln(latest ÷ first) ÷ years between the two surveys. <b>Trend through all rounds:</b> −100 × the slope of ln(level) on survey year, fitted through every usable round, so one unusual survey counts for less. With only two rounds the two are the same.</p>
+    <p><b>Classes:</b> fast decline, ARR of 2% a year or more; slow decline, 0.5 to 2; stagnant, −0.5 to 0.5; increasing, below −0.5. <b>Limited data:</b> fewer than two usable rounds, or less than 3 years between them. <b>Not estimable:</b> 0% in the first or latest round.</p>
+    <p><b>Uncertain changes:</b> each ARR has a 95% confidence interval from the survey standard errors. Striped areas have an interval that includes zero, so the survey cannot show clearly that the level changed. Tick "Show as No clear change" to group them.</p>
+    <p><b>Usable round:</b> at least 50 people interviewed in the area, and an area on today's map. Some ARRs combine DHS and MICS rounds, which can give different levels in the same period; the table shows which surveys were used.</p>
+    <p><b>Low levels:</b> where the level is below 5% in every round, a small change in points gives a large rate (1% to 2% in 10 years is an ARR of about −7% a year). These areas are marked "low".</p>
+    <p><b>Share of the population:</b> each area's share of the country's women 15–49, girls 0–14 or men, from the survey weights in its latest round, counted only over the areas that have a class.</p>
+  </div>
+</div>
+</main>
+<footer class="credit">FGM Data Explorer · annual rate of reduction from direct survey estimates (DHS and MICS), analysed by UNFPA · database built <span id="built"></span></footer>
+<div class="tip" id="tip"></div>
+<script src="data/fgm_data.js"></script>
+<script src="data/geo_admin1.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/arr.js"></script>
+</body>
+</html>

@@ -6,13 +6,27 @@
   $("built").textContent = D.built;
 
   // ---------------------------------------------------------------- data
-  const ROWS = (D.abr || []).map((r) => ({ iso: r[0], lvl: r[1], id: r[2], m: r[3], sid: r[4], type: r[5], year: r[6], v: r[7], lo: r[8], hi: r[9], n: r[10], cl: r[11] }));
-  const IDX = {};
-  ROWS.forEach((r) => { const k = `${r.iso}|${r.m}|${r.sid}`; const o = IDX[k] || (IDX[k] = { nat: null, areas: {} }); if (r.lvl === 0) o.nat = r; else o.areas[r.id] = r; });
-  const ISOS = [...new Set(ROWS.map((r) => r.iso))].filter((i) => X.cty[i]).sort((a, b) => X.cty[a].country.localeCompare(X.cty[b].country));
+  const BASE = (D.abr || []).map((r) => ({ iso: r[0], lvl: r[1], id: r[2], m: r[3], sid: r[4], type: r[5], year: r[6], v: r[7], lo: r[8], hi: r[9], n: r[10], cl: r[11] }));
+  // Kenya's former provinces for every DHS round (counties exist only from 2014); used instead of the counties when chosen
+  const PROV = (D.abp || []).map((r) => ({ iso: r[0], lvl: 1, id: r[1], m: r[3], sid: r[4], type: r[5], year: r[6], v: r[7], lo: r[8], hi: r[9], n: r[10], cl: r[11] }));
+  const PNAMES = {};
+  (D.abp || []).forEach((r) => (PNAMES[r[0] + "|" + r[1]] = r[2]));
+  const hasProv = (iso) => PROV.some((r) => r.iso === iso);
+  let ROWS = BASE, IDX = {};
+  function setGeo() {
+    ROWS = isProv() ? BASE.filter((r) => !(r.iso === S.c && r.lvl === 1)).concat(PROV.filter((r) => r.iso === S.c)) : BASE;
+    IDX = {};
+    ROWS.forEach((r) => { const k = `${r.iso}|${r.m}|${r.sid}`; const o = IDX[k] || (IDX[k] = { nat: null, areas: {} }); if (r.lvl === 0) o.nat = r; else o.areas[r.id] = r; });
+  }
+  const ISOS = [...new Set(BASE.map((r) => r.iso))].filter((i) => X.cty[i]).sort((a, b) => X.cty[a].country.localeCompare(X.cty[b].country));
   const NAMES = {};
   (D.est || []).forEach((e) => { if (e[1] === 1) NAMES[e[0] + "|" + e[2]] = e[3]; });
-  const areaName = (iso, id) => NAMES[iso + "|" + id] || id;
+  const areaName = (iso, id) => (isProv() && PNAMES[iso + "|" + id]) || NAMES[iso + "|" + id] || id;
+  const isProv = () => S.geo === "prov" && hasProv(S.c);
+  const lvlL = () => (isProv() ? "Former province" : X.levelLabel(S.c, 1));
+  const lvlP = () => (isProv() ? "Former provinces" : X.levelPlural(S.c, 1));
+  const lvlLP = () => (isProv() ? "former provinces" : X.lowerPlural(S.c, 1));
+  const yearsOf = (rows, iso) => [...new Set(rows.filter((r) => r.iso === iso && r.lvl === 1).map((r) => r.year))].sort();
   const roundsOf = (iso, m, src) => {
     const seen = {};
     ROWS.forEach((r) => { if (r.iso === iso && r.m === m && (src !== "dhs" || r.type === "DHS")) seen[r.sid] = { sid: r.sid, type: r.type, year: r.year }; });
@@ -36,6 +50,7 @@
     x: XM.includes(h.x) ? h.x : "support_women",
     y: YM.includes(h.y) ? h.y : "prev_girls",
     src: h.src === "dhs" ? "dhs" : "all",
+    geo: h.geo === "prov" ? "prov" : "c",
     f: +h.f || 0, sel: h.sel || null,
     ms: h.ms ? h.ms.split(",").filter((m) => ALLM.includes(m)) : ["prev_women", "prev_girls", "risk_women", "support_women", "support_men"],
     playing: false,
@@ -83,10 +98,17 @@
     X.options($("selX"), XM.map((m) => ({ v: m, t: shortName(m, S.c), dis: !has(S.c, m) })), S.x);
     X.options($("selY"), YM.map((m) => ({ v: m, t: shortName(m, S.c) + (m.endsWith("girls") ? " (mothers' reports)" : ""), dis: !has(S.c, m) })), S.y);
     X.options($("selSrc"), [{ v: "all", t: "DHS and MICS" }, { v: "dhs", t: "DHS only" }], S.src);
+    const hp = hasProv(S.c); $("geoCtl").style.display = hp ? "" : "none";
+    if (hp) {
+      const span = (y) => (y.length > 2 ? `${y[0]}–${y[y.length - 1]}` : y.join(", "));
+      X.options($("selGeo"), [{ v: "c", t: `${X.levelPlural(S.c, 1)} (${span(yearsOf(BASE, S.c))})` }, { v: "prov", t: `Former provinces (${span(yearsOf(PROV, S.c))})` }], isProv() ? "prov" : "c");
+    }
     $("rounds").innerHTML = FR.map((r, i) => `<button data-i="${i}" class="${r.type === "MICS" ? "mics" : ""}" aria-selected="${i === S.f}" title="${r.type === "MICS" ? "MICS (UNICEF)" : "DHS"}">${esc(r.sid)}</button>`).join("");
     $("rounds").querySelectorAll("button").forEach((b) => (b.onclick = () => { stop(); go(+b.dataset.i, 700); }));
-    $("selbar").innerHTML = `<span class="chip"><b>Country</b>${esc(X.cty[S.c].country)}</span><span class="chip"><b>Areas</b>${esc(X.levelPlural(S.c, 1))}</span>` +
-      `<span class="chip"><b>Rounds with both indicators</b>${FR.length}</span><span class="chip"><b>Surveys</b>${S.src === "dhs" ? "DHS only" : "DHS and MICS"}</span>`;
+    $("selbar").innerHTML = `<span class="chip"><b>Country</b>${esc(X.cty[S.c].country)}</span><span class="chip"><b>Areas</b>${esc(lvlP())}</span>` +
+      `<span class="chip"><b>Rounds with both indicators</b>${FR.length}</span><span class="chip"><b>Surveys</b>${S.src === "dhs" ? "DHS only" : "DHS and MICS"}</span>` +
+      (isProv() ? `<span class="muted">Former provinces: the 8 provinces used before the 47 counties (2013). DHS 1998 did not survey North Eastern.</span>`
+        : hasProv(S.c) ? `<span class="muted">${esc(X.levelPlural(S.c, 1))} exist only from 2014. For the earlier surveys, choose Former provinces under Areas.</span>` : "");
     const lh = `#t=${X.MEASURES[S.y].topic}&m=${S.y}&c=${S.c}`;
     $("mapLink").href = `index.html${lh}&l=1&e=direct&a=latest`; $("trendLink").href = `trends.html${lh}&src=${S.src}`; $("dashLink").href = `charts.html#c=${S.c}&m=${S.y}`;
   }
@@ -94,6 +116,7 @@
   $("selX").onchange = (e) => { S.x = e.target.value; full(true); };
   $("selY").onchange = (e) => { S.y = e.target.value; full(true); };
   $("selSrc").onchange = (e) => { S.src = e.target.value; full(true); };
+  $("selGeo").onchange = (e) => { S.geo = e.target.value; S.sel = null; S.f = 0; full(); };
   $("chkTrails").onchange = () => drawTrails();
   $("chkLabels").onchange = () => drawScatter(false);
 
@@ -109,8 +132,8 @@
   }
   function drawScatter(reset) {
     const el = $("scatter");
-    $("scTitle").textContent = `${shortName(S.x, S.c)} and ${lc(shortName(S.y, S.c))}, by ${X.levelLabel(S.c, 1).toLowerCase()}`;
-    $("scDesc").textContent = `Each bubble is one ${X.levelLabel(S.c, 1).toLowerCase()} in one survey round: across, the share of ${S.x === "support_men" ? "men" : "women"} who say FGM should continue; up, ${lc(shortName(S.y, S.c))}. Bubble size: people interviewed. Dashed ring: national. Press Play to watch the areas move from round to round.`;
+    $("scTitle").textContent = `${shortName(S.x, S.c)} and ${lc(shortName(S.y, S.c))}, by ${lvlL().toLowerCase()}`;
+    $("scDesc").textContent = `Each bubble is one ${lvlL().toLowerCase()} in one survey round: across, the share of ${S.x === "support_men" ? "men" : "women"} who say FGM should continue; up, ${lc(shortName(S.y, S.c))}. Bubble size: people interviewed. Dashed ring: national. Press Play to watch the areas move from round to round.`;
     if (!FR.length) { el.innerHTML = `<p class="muted" style="padding:30px 0">No survey round in ${esc(X.cty[S.c].country)} measured both indicators${S.src === "dhs" ? " in DHS" : ""}. Try another pair${S.src === "dhs" ? ", or DHS and MICS" : ""}.</p>`; $("scSide").innerHTML = ""; SC = null; return; }
     SC = scales();
     const { W, H, L, R, T, B, xm, ym } = SC;
@@ -217,11 +240,11 @@
   function drawSide(p, fr) {
     const r = pearson(p.pts), first = pair(FR[0]).nat, now = p.nat;
     let s = `<div class="k">Survey round</div><div class="big">${esc(fr.sid)}</div>`;
-    s += `<div class="k">Link across ${esc(X.lowerPlural(S.c, 1))}</div><div class="big">${r == null ? "–" : (r >= 0 ? "r = " : "r = −") + Math.abs(r).toFixed(2)}</div>`;
-    s += `<p>${r == null ? "Too few areas to measure." : `A ${strength(r)} ${r >= 0 ? "positive" : "negative"} link across ${p.pts.length} ${esc(X.lowerPlural(S.c, 1))}: ` +
+    s += `<div class="k">Link across ${esc(lvlLP())}</div><div class="big">${r == null ? "–" : (r >= 0 ? "r = " : "r = −") + Math.abs(r).toFixed(2)}</div>`;
+    s += `<p>${r == null ? "Too few areas to measure." : `A ${strength(r)} ${r >= 0 ? "positive" : "negative"} link across ${p.pts.length} ${esc(lvlLP())}: ` +
       (r >= 0 ? `where support for FGM is higher, ${esc(lc(shortName(S.y, S.c)))} also tends to be higher.` : `where support is higher, ${esc(lc(shortName(S.y, S.c)))} tends to be lower.`)}</p>`;
     const ref = refOf(p), cnt = { both: 0, sup: 0, prev: 0, low: 0 }; p.pts.forEach((q) => cnt[quad(q, ref)]++);
-    s += `<div class="k">${esc(X.levelPlural(S.c, 1))} compared with ${ref.nat ? "national" : "the middle area"}</div>` +
+    s += `<div class="k">${esc(lvlP())} compared with ${ref.nat ? "national" : "the middle area"}</div>` +
       ["both", "sup", "prev", "low"].map((k) => `<p class="qrow"><span class="sw" style="background:${QCOL[k]}"></span>${esc(quadLabel(k))}<b>${cnt[k]}</b></p>`).join("");
     if (now) s += `<div class="k">National, ${esc(fr.sid)}</div><p>${esc(shortName(S.x, S.c))}: <b>${X.pct(now.x.v)}</b><br>${esc(shortName(S.y, S.c))}: <b>${X.pct(now.y.v)}</b></p>`;
     if (first && now && S.f > 0) {
@@ -348,12 +371,14 @@
     return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255) > 0.25 ? "#15181c" : "#ffffff";
   }
   function drawHeat() {
-    const el = $("heat"), lvl = X.levelPlural(S.c, 1);
-    const rm = ["risk_girls", "risk_women"].find((m) => has(S.c, m)), pm = ["prev_women", "prev_girls"].find((m) => has(S.c, m));
+    const el = $("heat"), lvl = lvlP();
+    // risk among girls (current practice) unless it covers fewer than 3 rounds and risk among women covers more (e.g. Kenya's provinces, 1998-2022)
+    const nr = (m) => (has(S.c, m) ? roundsOf(S.c, m, S.src).filter((r) => IDX[`${S.c}|${S.x}|${r.sid}`] && Object.keys((IDX[`${S.c}|${m}|${r.sid}`] || { areas: {} }).areas).length).length : -1);
+    const rm = nr("risk_girls") >= 3 || nr("risk_girls") >= nr("risk_women") ? (has(S.c, "risk_girls") ? "risk_girls" : has(S.c, "risk_women") ? "risk_women" : undefined) : "risk_women", pm = ["prev_women", "prev_girls"].find((m) => has(S.c, m));
     const panels = [{ m: S.x }].concat(rm ? [{ m: rm }] : []).concat(pm ? [{ m: pm }] : []).concat(rm ? [{ gap: true }] : []);
     const prac = rm ? lc(shortName(rm, S.c)).replace(/, (women|girls).*$/, "") : "";
     $("htTitle").textContent = `All ${lc(lvl)} and rounds at a glance`;
-    $("htDesc").textContent = `One row per ${X.levelLabel(S.c, 1).toLowerCase()}, sorted by ${lc(shortName(pm || S.x, S.c))} in the latest round (highest first). One panel per indicator; columns are survey rounds.` +
+    $("htDesc").textContent = `One row per ${lvlL().toLowerCase()}, sorted by ${lc(shortName(pm || S.x, S.c))} in the latest round (highest first). One panel per indicator; columns are survey rounds.` +
       (rm ? ` The last panel is ${prac} minus support: orange where FGM is still practised more than it is supported (the norm is weakening but the practice continues), blue where support is higher.` : "") + ` Numbers are %. Click a row to follow that area.`;
     // columns: rounds with attitude and risk (attitude alone if the country has no risk estimate)
     const rs = new Set(rm ? roundsOf(S.c, rm, S.src).map((r) => r.sid) : []);
@@ -420,7 +445,7 @@
   function drawCorr() {
     const el = $("corr");
     $("crTitle").textContent = `How closely ${lc(shortName(S.x, S.c))} and ${lc(shortName(S.y, S.c))} go together, by survey round`;
-    $("crDesc").textContent = `Correlation (r) across ${X.lowerPlural(S.c, 1)} in each round: +1 means areas with more support always have more ${X.MEASURES[S.y].topic === "risk" ? "risk" : "FGM"}, 0 means no link, −1 the opposite. Not weighted by population.`;
+    $("crDesc").textContent = `Correlation (r) across ${lvlLP()} in each round: +1 means areas with more support always have more ${X.MEASURES[S.y].topic === "risk" ? "risk" : "FGM"}, 0 means no link, −1 the opposite. Not weighted by population.`;
     if (!FR.length) { el.innerHTML = ""; return; }
     const rs = FR.map((fr) => { const p = pair(fr); return { fr, r: pearson(p.pts), n: p.pts.length }; });
     const W = Math.max(480, el.clientWidth || 800), H = 190, L = 50, R = 16, T = 12, B = 34;
@@ -440,11 +465,11 @@
   }
 
   // ---------------------------------------------------------------- page
-  function writeHash() { X.writeHash({ c: S.c, x: S.x, y: S.y, src: S.src, f: S.f, sel: S.sel, ms: S.ms.join(",") }); }
+  function writeHash() { X.writeHash({ c: S.c, x: S.x, y: S.y, src: S.src, geo: isProv() ? "prov" : "", f: S.f, sel: S.sel, ms: S.ms.join(",") }); }
   function full(keepRound) {
     stop();
     const prevSid = keepRound && FR[S.f] ? FR[S.f].sid : null;
-    fixState(); buildFrames();
+    setGeo(); fixState(); buildFrames();
     if (prevSid) { const i = FR.findIndex((r) => r.sid === prevSid); if (i >= 0) S.f = i; }
     renderControls(); renderAreaPick();
     $("scLegend").innerHTML = ["both", "sup", "prev", "low"].map((k) => `<span><span class="sw" style="background:${QCOL[k]}"></span>${esc(quadLabel(k))}</span>`).join("") +
